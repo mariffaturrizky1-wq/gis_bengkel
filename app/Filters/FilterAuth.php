@@ -10,15 +10,13 @@ class FilterAuth implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        if (session()->get('login') == '') {
-            return redirect()->to(base_url('Auth/Login')); 
+        if (! session()->get('login')) {
+            return redirect()->to(base_url('auth/login'));
         }
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        if (session()->get('login') == 1) {
-            return redirect()->to('Admin');
-        }
+        // Biarkan halaman publik tetap dapat diakses meskipun admin sedang login
     }
 }

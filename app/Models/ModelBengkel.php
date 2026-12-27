@@ -7,12 +7,15 @@ use CodeIgniter\Model;
 class ModelBengkel extends Model
 {
     public function AllData()
-{
-    return $this->db->table('tbl_bengkel')
+    {
+        return $this->db->table('tbl_bengkel')
+            ->select("tbl_bengkel.*, COALESCE(NULLIF(TRIM(tbl_kategori.kategori), ''), TRIM(tbl_bengkel.kategori)) AS kategori, tbl_kategori.marker, tbl_wilayah.nama_wilayah, tbl_wilayah.warna AS warna_wilayah", false)
             ->join('tbl_kategori', 'tbl_kategori.id_kategori = tbl_bengkel.id_kategori', 'left')
+            ->join('tbl_wilayah', 'tbl_wilayah.id_wilayah = tbl_bengkel.id_wilayah', 'left')
+            ->orderBy('tbl_bengkel.id_bengkel', 'ASC')
             ->get()
             ->getResultArray();
-}
+    }
 
     public function InsertData($data)
     {
@@ -22,13 +25,15 @@ class ModelBengkel extends Model
     public function DetailData($id_bengkel)
     {
         return $this->db->table('tbl_bengkel')
+            ->select("tbl_bengkel.*, COALESCE(NULLIF(TRIM(tbl_kategori.kategori), ''), TRIM(tbl_bengkel.kategori)) AS kategori, tbl_kategori.marker, tbl_provinsi.nama_provinsi, tbl_kabupaten.nama_kabupaten, tbl_kecamatan.nama_kecamatan, tbl_wilayah.nama_wilayah, tbl_wilayah.geojson, tbl_wilayah.warna", false)
             ->join('tbl_kategori', 'tbl_kategori.id_kategori = tbl_bengkel.id_kategori', 'left')
-            ->join('tbl_provinsi', 'tbl_provinsi.id_provinsi = tbl_bengkel.id_provinsi', 'left')
-            ->join('tbl_kabupaten', 'tbl_kabupaten.id_kabupaten = tbl_bengkel.id_kabupaten', 'left')
-            ->join('tbl_kecamatan', 'tbl_kecamatan.id_kecamatan = tbl_bengkel.id_kecamatan', 'left')
+            ->join('tbl_provinsi', "CONCAT(TRIM(tbl_provinsi.id_provinsi), '') = CONCAT(tbl_bengkel.id_provinsi, '')", 'left', false)
+            ->join('tbl_kabupaten', "CONCAT(TRIM(tbl_kabupaten.id_kabupaten), '') = CONCAT(tbl_bengkel.id_kabupaten, '')", 'left', false)
+            ->join('tbl_kecamatan', "CONCAT(TRIM(tbl_kecamatan.id_kecamatan), '') = CONCAT(tbl_bengkel.id_kecamatan, '')", 'left', false)
             ->join('tbl_wilayah', 'tbl_wilayah.id_wilayah = tbl_bengkel.id_wilayah', 'left')
-                ->where('id_bengkel', $id_bengkel)
-                ->get()->getRowArray();
+            ->where('tbl_bengkel.id_bengkel', (int) $id_bengkel)
+            ->get()
+            ->getRowArray();
     }
 
     public function UpdateData($data)

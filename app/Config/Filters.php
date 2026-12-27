@@ -29,9 +29,9 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-        
+
         // Menggunakan namespace standard filter CI4
-        'filterauth'    => \App\Filters\FilterAuth::class, 
+        'filterauth'    => \App\Filters\FilterAuth::class,
     ];
 
     /**
@@ -54,37 +54,39 @@ class Filters extends BaseFilters
      * applied before and after every request.
      */
     public array $globals = [
-    'before' => [
-        'filterauth' => [
-            'except' => [
-                'auth', 'auth/*',
-                'home', 'home/*',
-                'kontak', 'kontak/*',
-                'tentang', 'tentang/*',
-                'peta', 'peta/*',
-                'api', 'api/*', // ← tambahkan ini
-            ]
-        ]
-    ],
-    'after' => [
-        'toolbar',
-        'filterauth' => [
-            'except' => [
-                'auth', 'auth/*',
-                'admin', 'admin/*',
-                'home', 'home/*',
-                'wilayah', 'wilayah/*',
-                'kategori', 'kategori/*',
-                'bengkel', 'bengkel/*',
-                'user', 'user/*',
-                'kontak', 'kontak/*',
-                'tentang', 'tentang/*',
-                'peta', 'peta/*',
-                'api', 'api/*', // ← tambahkan ini
-            ]
+        'before' => [
+            'filterauth' => [
+                'except' => [
+                    '/',
+                    'auth', 'auth/*',
+                    'home', 'home/*',
+                    'kontak', 'kontak/*',
+                    'tentang', 'tentang/*',
+                    'peta', 'peta/*',
+                    'api', 'api/*',
+                ],
+            ],
         ],
-    ],
-];
+        'after' => [
+            'toolbar',
+            'filterauth' => [
+                'except' => [
+                    '/',
+                    'auth', 'auth/*',
+                    'admin', 'admin/*',
+                    'home', 'home/*',
+                    'wilayah', 'wilayah/*',
+                    'kategori', 'kategori/*',
+                    'bengkel', 'bengkel/*',
+                    'user', 'user/*',
+                    'kontak', 'kontak/*',
+                    'tentang', 'tentang/*',
+                    'peta', 'peta/*',
+                    'api', 'api/*',
+                ],
+            ],
+        ],
+    ];
 
     public array $methods = [];
 

@@ -1,879 +1,632 @@
+<?php
+  $pesan = session()->getFlashdata('pesan');
+  $error = session()->getFlashdata('error');
+  $errors = session()->getFlashdata('errors');
+  $loginError = $pesan ?: $error;
+  $validationErrors = is_array($errors) ? implode(' ', $errors) : $errors;
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Login | GIS Bengkel</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0818">
+  <title>Masuk | GIS Bengkel</title>
+  <link rel="stylesheet" href="<?= base_url('AdminLTE/plugins/fontawesome-free/css/all.min.css') ?>">
   <style>
     :root {
-      --orange: #ff6b00;
-      --orange2: #e84800;
-      --dark: #111113;
-      --dark2: #1c1c1e;
-      --dark3: #252527;
-      --card: rgba(255,255,255,.06);
-      --stroke: rgba(255,255,255,.10);
-      --text: rgba(255,255,255,.92);
-      --muted: rgba(255,255,255,.60);
-      --radius: 20px;
-      --radius2: 14px;
+      color-scheme: dark;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #f4f0ff;
+      background: #0b0818;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --blue: #b59aff;
+      --blue-dark: #d2c2ff;
     }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+
+    *, *::before, *::after { box-sizing: border-box; }
     body {
+      display: grid;
+      min-width: 320px;
       min-height: 100vh;
-      font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-      color: var(--text);
-      background: #0f0a00;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px;
-      overflow-x: hidden;
-      overflow-y: auto;
-      position: relative;
+      margin: 0;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(92, 49, 159, .28), transparent 55%),
+        linear-gradient(145deg, #15102b, #080714 72%);
     }
-
-    /* ===== CANVAS BACKGROUND ===== */
-    #bgCanvas {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-    }
-
-    /* ===== SPARKS LAYER ===== */
-    #sparksCanvas {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    /* ===== FLOATING GEARS ===== */
-    .floaters {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .floater {
-      position: absolute;
-      opacity: 0;
-      animation: floatGear linear infinite;
-    }
-    @keyframes floatGear {
-      0%   { opacity: 0; transform: translateY(110vh) rotate(0deg); }
-      5%   { opacity: .18; }
-      95%  { opacity: .10; }
-      100% { opacity: 0; transform: translateY(-20vh) rotate(360deg); }
-    }
-
-    /* ===== WRAP ===== */
-    .wrap {
-      position: relative;
-      z-index: 10;
-      width: min(980px, 95vw);
+    button, input { font: inherit; }
+    .login-layout {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 0;
-      border-radius: var(--radius);
+      grid-template-columns: 60% 40%;
+      width: min(1540px, 100%);
+      min-height: min(850px, calc(100vh - 48px));
+      margin: auto;
       overflow: hidden;
-      box-shadow: 0 40px 120px rgba(0,0,0,.80);
-      border: 1px solid rgba(255,107,0,.20);
+      border: 1px solid rgba(197, 172, 255, .16);
+      border-radius: 12px;
+      background: #0b0918;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, .48), 0 0 80px rgba(122, 72, 194, .12);
     }
 
-    /* ===== LEFT PANEL ===== */
-    .left {
-      background: linear-gradient(145deg, #c23400 0%, #e84800 40%, #ff6b00 100%);
-      padding: 36px 32px 32px;
+    .gis-panel {
       position: relative;
-      overflow: hidden;
-    }
-    .left::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image:
-        radial-gradient(circle at 80% 10%, rgba(255,255,255,.12) 0%, transparent 45%),
-        radial-gradient(circle at 20% 90%, rgba(0,0,0,.25) 0%, transparent 45%);
-    }
-    .left-pattern {
-      position: absolute;
-      inset: 0;
-      opacity: .07;
-      background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 5l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z' fill='white'/%3E%3C/svg%3E");
-    }
-    .left > * { position: relative; z-index: 1; }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 26px;
-    }
-    .brand-icon {
-      width: 52px; height: 52px;
-      border-radius: 16px;
-      background: rgba(0,0,0,.28);
-      display: grid;
-      place-items: center;
-      font-size: 24px;
-      flex-shrink: 0;
-      border: 1px solid rgba(255,255,255,.18);
-      box-shadow: 0 8px 24px rgba(0,0,0,.30);
-    }
-    .brand-name { font-size: 19px; font-weight: 900; letter-spacing: .3px; }
-    .brand-sub  { font-size: 12px; opacity: .78; margin-top: 3px; }
-
-    .left h2 {
-      font-size: 28px;
-      font-weight: 900;
-      line-height: 1.18;
-      margin-bottom: 13px;
-    }
-    .left h2 em { font-style: normal; color: #ffe0bf; }
-    .left p {
-      font-size: 13.5px;
-      opacity: .85;
-      line-height: 1.75;
-      margin-bottom: 24px;
-      max-width: 40ch;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 22px;
-    }
-    .stat {
-      background: rgba(0,0,0,.22);
-      border: 1px solid rgba(255,255,255,.14);
-      border-radius: 14px;
-      padding: 12px 14px;
-    }
-    .stat .sv { font-size: 15px; font-weight: 900; margin-top: 4px; }
-    .stat .sk { font-size: 11px; opacity: .72; }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      background: rgba(0,0,0,.24);
-      border: 1px solid rgba(255,255,255,.16);
-    }
-    .chip i { font-size: 11px; opacity: .90; }
-
-    /* ===== RIGHT PANEL ===== */
-    .right {
-      background: var(--dark2);
-      padding: 36px 30px 30px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 26px;
-    }
-    .topbar h3   { font-size: 20px; font-weight: 900; color: #fff; }
-    .topbar p    { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 13px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 500;
-      background: var(--dark3);
-      border: 1px solid rgba(255,255,255,.12);
-      color: #aaa;
-      white-space: nowrap;
-    }
-    .dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 7px #4ade80;
-      flex-shrink: 0;
-    }
-
-    /* ===== FORM ===== */
-    .field { margin-bottom: 16px; }
-    .field label {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .field label i { color: var(--orange); font-size: 11px; }
-
-    .inp-wrap { position: relative; }
-    .inp-wrap input {
-      width: 100%;
-      height: 50px;
-      border-radius: var(--radius2);
-      border: 1px solid rgba(255,255,255,.12);
-      background: rgba(255,255,255,.05);
+      min-height: min(850px, calc(100vh - 48px));
+      padding: clamp(28px, 4.5vw, 68px);
+      overflow: hidden;
       color: #fff;
-      padding: 0 50px 0 15px;
-      font-size: 14px;
-      outline: none;
-      font-family: inherit;
-      transition: border-color .2s, box-shadow .2s, background .2s;
+      background:
+        radial-gradient(ellipse at 72% 54%, rgba(80, 44, 138, .43), transparent 45%),
+        radial-gradient(ellipse at 4% 100%, rgba(77, 28, 110, .28), transparent 42%),
+        linear-gradient(135deg, #0a0918 0%, #120e27 60%, #100b22 100%);
+      isolation: isolate;
     }
-    .inp-wrap input:focus {
-      border-color: var(--orange);
-      box-shadow: 0 0 0 3px rgba(255,107,0,.15);
-      background: rgba(255,107,0,.05);
-    }
-    .inp-wrap input::placeholder { color: rgba(255,255,255,.28); }
 
-    .inp-btn {
+    .gis-panel::before,
+    .gis-panel::after {
       position: absolute;
-      right: 0; top: 0;
-      width: 50px; height: 50px;
+      z-index: -1;
+      content: "";
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .gis-panel::before { width: 620px; height: 620px; right: -230px; top: -250px; border-color: rgba(201, 155, 255, .12); }
+    .gis-panel::after { width: 440px; height: 440px; right: -135px; top: -160px; border-color: rgba(201, 155, 255, .1); }
+    .gis-grid {
+      position: absolute;
+      z-index: 0;
+      inset: -56px;
+      background-image:
+        linear-gradient(rgba(190, 158, 255, .045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(190, 158, 255, .045) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse at 72% 55%, #000 8%, transparent 74%);
+      animation: map-pan 28s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes map-pan {
+      to { transform: translate3d(-56px, -56px, 0); }
+    }
+    .gis-panel::before { animation: ring-drift 34s ease-in-out infinite alternate; }
+    .gis-panel::after { animation: ring-drift 27s ease-in-out infinite alternate-reverse; }
+    @keyframes ring-drift {
+      to { transform: translate(-16px, 18px) scale(1.025); }
+    }
+    .floating-tools {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .floating-tool {
+      position: absolute;
       display: grid;
+      width: 54px;
+      height: 54px;
       place-items: center;
-      cursor: pointer;
-      color: rgba(255,255,255,.40);
-      border-radius: 0 var(--radius2) var(--radius2) 0;
-      transition: color .2s;
-      font-size: 14px;
+      border: 1px solid rgba(221, 190, 255, .19);
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(192, 145, 245, .13), rgba(34, 20, 57, .23));
+      box-shadow: 0 8px 32px rgba(3, 2, 10, .18), inset 0 1px rgba(255, 255, 255, .1);
+      color: #ead8ff;
+      filter: drop-shadow(0 0 14px rgba(174, 112, 242, .25));
+      opacity: .78;
+      animation: tool-drift 7s ease-in-out infinite;
     }
-    .inp-btn:hover { color: var(--orange); }
+    .floating-tool svg { width: 34px; height: 34px; overflow: visible; }
+    .floating-tool--tire { top: 23%; left: 82%; width: 66px; height: 66px; border-radius: 50%; animation-delay: -2.5s; }
+    .floating-tool--tire svg { width: 43px; height: 43px; }
+    .floating-tool--screwdriver { top: 68%; left: 65%; transform: rotate(-35deg); animation-delay: -4s; }
+    .floating-tool--wrench { top: 70%; left: 89%; width: 48px; height: 48px; animation-delay: -1.2s; }
+    .floating-tool--wrench svg { width: 30px; height: 30px; }
+    @keyframes tool-drift {
+      0%, 100% { translate: 0 0; rotate: -7deg; }
+      50% { translate: 5px -17px; rotate: 9deg; }
+    }
+    .gis-content, .panel-footer { position: relative; z-index: 2; }
+    .gis-content { max-width: 640px; }
+    .institution { display: flex; align-items: center; gap: 13px; }
+    .institution-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border: 1px solid rgba(205, 182, 255, .2);
+      border-radius: 13px;
+      background: rgba(177, 137, 255, .1);
+      color: #fff;
+    }
+    .institution-mark svg { width: 27px; height: 27px; }
+    .institution-name { font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+    .institution-caption { margin-top: 3px; color: rgba(222, 211, 247, .62); font-size: 12px; }
 
-    .rowline {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      margin-bottom: 18px;
+    .map-visual {
+      position: absolute;
+      top: 50%;
+      left: 43%;
+      width: min(57%, 580px);
+      transform: translateY(-46%);
+      opacity: 1;
+      z-index: 1;
     }
-    .remember {
-      display: flex;
+    .map-visual svg { display: block; width: 100%; height: auto; }
+    .liquid-core {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: liquid-float 7s ease-in-out infinite;
+    }
+    @keyframes liquid-float {
+      0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+      50% { transform: translateY(-12px) rotate(2deg) scale(1.025); }
+    }
+    .liquid-shimmer { animation: shimmer 5s ease-in-out infinite alternate; }
+    @keyframes shimmer {
+      from { opacity: .2; transform: translateX(-8px); }
+      to { opacity: .72; transform: translateX(8px); }
+    }
+    .map-route {
+      animation: route-flow 8s linear infinite;
+    }
+    @keyframes route-flow {
+      to { stroke-dashoffset: -56; }
+    }
+    .map-point { transform-box: fill-box; transform-origin: center; animation: point-pulse 2.8s ease-in-out infinite; }
+    @keyframes point-pulse {
+      50% { opacity: .55; transform: scale(1.3); }
+    }
+    .intro { max-width: 380px; margin-top: clamp(90px, 18vh, 180px); }
+    .eyebrow {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
+      margin-bottom: 17px;
+      color: #c8adff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
     }
-    .remember input { accent-color: var(--orange); }
-    .forgot { color: var(--orange); text-decoration: none; font-size: 12px; }
-    .forgot:hover { text-decoration: underline; }
+    .eyebrow::before { width: 22px; height: 2px; background: #b59aff; content: ""; }
+    .intro h1 {
+      max-width: 380px;
+      margin: 0;
+      font-size: clamp(38px, 3.5vw, 50px);
+      font-weight: 700;
+      letter-spacing: -.045em;
+      line-height: 1.08;
+    }
+    .intro p {
+      max-width: 410px;
+      margin: 20px 0 0;
+      color: rgba(231, 223, 247, .68);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .feature-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px 28px;
+      margin: 36px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .feature-list li { display: flex; align-items: center; gap: 10px; color: rgba(235, 227, 250, .88); font-size: 13px; }
+    .feature-icon {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid rgba(205, 182, 255, .17);
+      border-radius: 10px;
+      background: rgba(178, 140, 255, .09);
+      color: #d1baff;
+    }
+    .panel-footer { position: relative; z-index: 2; color: rgba(219, 207, 240, .42); font-size: 12px; }
 
-    /* strength bar */
-    .strength-row {
+    .form-panel {
+      display: grid;
+      min-height: min(850px, calc(100vh - 48px));
+      place-items: center;
+      padding: 44px clamp(24px, 3vw, 48px);
+      border-left: 1px solid rgba(197, 172, 255, .1);
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(91, 56, 143, .12), transparent 48%),
+        linear-gradient(160deg, #0d0b1c, #090815);
+    }
+    .login-card {
+      width: min(100%, 430px);
+      padding: clamp(28px, 4vw, 44px);
+      border: 1px solid rgba(200, 177, 250, .16);
+      border-radius: 10px;
+      background: rgba(20, 16, 38, .76);
+      box-shadow: 0 20px 58px rgba(0, 0, 0, .3), inset 0 1px rgba(255, 255, 255, .025);
+      backdrop-filter: blur(16px);
+      animation: slide-in .4s ease both;
+    }
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(28px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .card-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; }
+    .card-brand-mark {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border-radius: 12px;
+      border: 1px solid rgba(192, 162, 255, .16);
+      background: rgba(159, 118, 230, .13);
+      color: #d1baff;
+    }
+    .card-brand-mark svg { width: 25px; height: 25px; }
+    .card-brand-name { color: #f3edff; font-size: 15px; font-weight: 700; }
+    .card-brand-sub { margin-top: 3px; color: #a79bbd; font-size: 12px; }
+    .login-heading { margin-bottom: 25px; }
+    .login-heading h2 { margin: 0; color: #f7f2ff; font-size: 25px; letter-spacing: -.025em; }
+    .login-heading p { margin: 8px 0 0; color: #a79bbd; font-size: 14px; line-height: 1.5; }
+
+    .alert { position: relative; margin-bottom: 20px; padding: 12px 14px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; line-height: 1.5; }
+    .alert-danger { border-color: rgba(255, 121, 149, .25); background: rgba(117, 36, 65, .22); color: #ffc5d1; }
+    .alert i { margin-right: 7px; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; margin-bottom: 8px; color: #e6dff2; font-size: 13px; font-weight: 600; }
+    .input-group { display: flex; width: 100%; }
+    .input-group-prepend, .input-group-append { display: flex; }
+    .input-group-text {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-top: 8px;
-      font-size: 11px;
-      color: var(--muted);
+      justify-content: center;
+      width: 46px;
+      border: 1px solid rgba(196, 177, 223, .2);
+      background: rgba(10, 8, 22, .58);
+      color: #aa9bbb;
     }
-    .strength-bar {
-      flex: 1;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255,255,255,.08);
-      overflow: hidden;
+    .input-group-prepend .input-group-text { border-radius: 6px 0 0 6px; }
+    .input-group-append .input-group-text { border-radius: 0 6px 6px 0; }
+    .form-control {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      height: 46px;
+      padding: 10px 12px;
+      border: 1px solid rgba(196, 177, 223, .2);
+      border-radius: 0;
+      background: rgba(10, 8, 22, .44);
+      color: #f2ecfc;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease;
     }
-    .strength-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      transition: width .25s ease, background .25s;
+    .form-control::placeholder { color: #81758f; }
+    .input-group > .form-control { flex: 1; }
+    .input-group > .form-control:only-child { border-radius: 6px; }
+    .input-group-prepend + .form-control { border-left: 0; }
+    .form-control:focus {
+      position: relative;
+      z-index: 1;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(181, 154, 255, .17);
     }
-
-    /* buttons */
-    .btn-primary {
-      width: 100%; height: 52px;
-      border: none;
-      border-radius: 16px;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: .5px;
-      color: #fff;
-      background: linear-gradient(90deg, #ff6b00, #e84800);
+    .password-toggle {
+      width: 46px;
+      border: 1px solid rgba(196, 177, 223, .2);
+      border-left: 0;
+      border-radius: 0 6px 6px 0;
+      background: rgba(10, 8, 22, .58);
+      color: #aa9bbb;
       cursor: pointer;
-      font-family: inherit;
-      transition: transform .18s, box-shadow .18s;
-      box-shadow: 0 12px 40px rgba(255,107,0,.35);
-      margin-bottom: 12px;
     }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 18px 55px rgba(255,107,0,.50);
+    .password-toggle:hover { color: var(--blue); }
+    .form-options { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+    .remember-option { display: inline-flex; align-items: center; gap: 8px; color: #a79bbd; cursor: pointer; font-size: 12px; }
+    .remember-option input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+    .password-toggle:focus-visible, .login-button:focus-visible, .forgot-link:focus-visible {
+      outline: 3px solid rgba(181, 154, 255, .35);
+      outline-offset: 2px;
     }
-    .btn-primary:active { transform: translateY(0); }
-    .btn-primary i { margin-right: 8px; }
-
-    .btn-sec {
-      width: 100%; height: 46px;
-      border: 1px solid rgba(255,255,255,.12);
-      border-radius: 14px;
-      font-size: 13px;
+    .login-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 24px;
+      border: 0;
+      border-radius: 6px;
+      background: #eee7ff;
+      color: #251442;
+      cursor: pointer;
+      font-size: 14px;
       font-weight: 600;
-      color: var(--muted);
-      background: var(--dark3);
-      cursor: pointer;
-      font-family: inherit;
-      transition: border-color .2s, color .2s;
+      letter-spacing: .3px;
+      transition: background .18s ease, box-shadow .18s ease;
     }
-    .btn-sec:hover { border-color: rgba(255,107,0,.40); color: #fff; }
-    .btn-sec i { margin-right: 7px; color: var(--orange); }
+    .login-button:hover { background: #d8c8ff; }
+    .login-button:disabled { cursor: wait; opacity: .82; }
+    .login-button .spinner { display: none; margin-right: 9px; }
+    .login-button.is-loading .spinner { display: inline-block; }
+    .login-button.is-loading .login-label { display: none; }
+    .forgot-row { margin-top: 17px; text-align: center; }
+    .forgot-link { color: #c7adff; font-size: 13px; font-weight: 600; text-decoration: none; }
+    .forgot-link:hover { color: #e0d1ff; text-decoration: underline; }
+    .secure-note { margin: 27px 0 0; color: #766b86; font-size: 11px; text-align: center; }
+    .secure-note i { margin-right: 5px; color: #a092b5; }
 
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 14px 0;
-      color: rgba(255,255,255,.20);
-      font-size: 11px;
+    @media (max-width: 900px) {
+      .login-layout { grid-template-columns: 55% 45%; }
+      .map-visual { left: 40%; width: 64%; opacity: .8; }
+      .gis-panel { padding: 36px; }
+      .feature-list { gap: 14px; }
     }
-    .divider::before, .divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: rgba(255,255,255,.10);
+    @media (max-width: 700px) {
+      body { display: block; padding: 0; }
+      .login-layout { grid-template-columns: 1fr; width: 100%; min-height: 100vh; border: 0; border-radius: 0; }
+      .gis-panel { min-height: auto; padding: 28px 24px 32px; }
+      .map-visual { top: 12px; left: 43%; width: 57%; transform: none; opacity: .35; }
+      .floating-tool { scale: .76; opacity: .48; }
+      .floating-tool--tire { top: 15%; left: 78%; }
+      .floating-tool--screwdriver { top: 56%; left: 69%; }
+      .floating-tool--wrench { top: 69%; left: 87%; }
+      .intro { position: relative; z-index: 2; max-width: 380px; margin-top: 66px; }
+      .intro h1 { max-width: 370px; font-size: clamp(34px, 9vw, 46px); }
+      .intro p { max-width: 360px; font-size: 14px; }
+      .feature-list { gap: 12px 16px; margin-top: 24px; }
+      .feature-list li { font-size: 12px; }
+      .panel-footer { margin-top: 28px; }
+      .form-panel { min-height: auto; padding: 32px 20px; border-top: 1px solid rgba(197, 172, 255, .1); border-left: 0; }
+      .login-card { max-width: 480px; padding: 30px 24px; }
     }
-
-    .footer-note {
-      margin-top: 16px;
-      font-size: 11px;
-      color: rgba(255,255,255,.32);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      justify-content: center;
-    }
-    .footer-note i { color: var(--orange); }
-
-    /* ===== TOAST ===== */
-    .toasts {
-      position: fixed;
-      top: 16px; right: 16px;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      width: min(340px, calc(100vw - 32px));
-      pointer-events: none;
-    }
-    .toast {
-      pointer-events: auto;
-      background: #1c1c1e;
-      border: 1px solid rgba(255,255,255,.14);
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      box-shadow: 0 16px 50px rgba(0,0,0,.50);
-      animation: tIn .3s ease forwards;
-    }
-    @keyframes tIn {
-      from { opacity: 0; transform: translateX(20px); }
-      to   { opacity: 1; transform: translateX(0); }
-    }
-    .t-ic {
-      width: 34px; height: 34px;
-      border-radius: 11px;
-      display: grid; place-items: center;
-      flex-shrink: 0; font-size: 15px;
-    }
-    .t-err .t-ic  { background: #2d1010; color: #f87171; }
-    .t-ok  .t-ic  { background: #0d2d1a; color: #4ade80; }
-    .t-info .t-ic { background: #1a1a00; color: #fbbf24; }
-    .t-ttl { font-size: 13px; font-weight: 700; color: #eee; }
-    .t-msg { font-size: 11.5px; color: #888; margin-top: 3px; line-height: 1.45; }
-
-    /* ===== LOADING ===== */
-    .loading {
-      position: fixed; inset: 0;
-      z-index: 99999;
-      background: rgba(5,3,0,.70);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(8px);
-      flex-direction: column;
-      gap: 18px;
-    }
-    .loading.show { display: flex; }
-    .spinner {
-      width: 64px; height: 64px;
-      border-radius: 50%;
-      border: 5px solid rgba(255,107,0,.20);
-      border-top: 5px solid var(--orange);
-      animation: spin 0.9s linear infinite;
-    }
-    .loading p { font-size: 14px; color: var(--muted); }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ===== SHAKE ===== */
-    .shake { animation: shake .4s ease; }
-    @keyframes shake {
-      0%,100% { transform: translateX(0); }
-      20%      { transform: translateX(-9px); }
-      40%      { transform: translateX(9px); }
-      60%      { transform: translateX(-6px); }
-      80%      { transform: translateX(6px); }
-    }
-
-    /* ===== RESPONSIVE ===== */
-    @media (max-width: 760px) {
-      .wrap { grid-template-columns: 1fr; }
-      .left { padding: 28px 24px; }
-      .left h2 { font-size: 22px; }
-      .stats { grid-template-columns: 1fr 1fr; }
-      .right { padding: 28px 22px 24px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-
-<!-- Background canvas -->
-<canvas id="bgCanvas"></canvas>
-
-<!-- Sparks / welding particles canvas -->
-<canvas id="sparksCanvas"></canvas>
-
-<!-- Floating gears layer -->
-<div class="floaters" id="floaters"></div>
-
-<!-- Toast container -->
-<div class="toasts" id="toasts"></div>
-
-<!-- Loading overlay -->
-<div class="loading" id="loading">
-  <div class="spinner"></div>
-  <p><i class="fas fa-wrench fa-spin"></i> &nbsp; Memeriksa akun...</p>
-</div>
-
-<!-- MAIN CARD -->
-<div class="wrap" id="mainCard">
-
-  <!-- LEFT: PROMO -->
-  <section class="left">
-    <div class="left-pattern"></div>
-
-    <div class="brand">
-      <div class="brand-icon"><i class="fas fa-tools"></i></div>
-      <div>
-        <div class="brand-name">GIS Bengkel</div>
-        <div class="brand-sub">Sistem Informasi Bengkel Online</div>
+  <main class="login-layout">
+    <section class="gis-panel" aria-labelledby="gis-title">
+      <div class="gis-grid" aria-hidden="true"></div>
+      <div class="floating-tools" aria-hidden="true">
+        <span class="floating-tool floating-tool--tire">
+          <svg viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="23" stroke="currentColor" stroke-width="7"/>
+            <circle cx="32" cy="32" r="12" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 3"/>
+            <circle cx="32" cy="32" r="5" fill="currentColor" fill-opacity=".72"/>
+            <path d="M20 12l4 7m16-7-4 7M52 20l-7 4m7 20-7-4M44 52l-4-7m-16 7 4-7M12 44l7-4m-7-16 7 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="floating-tool floating-tool--screwdriver">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="m38 25 8-8 4 4-8 8" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="m35 28 5 5-20 20a5 5 0 0 1-7-7l20-20 2 2Z" fill="currentColor" fill-opacity=".19" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="m40 20 5 5M19 47l-3-3" stroke="#fff" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+            <path d="m47 15 4-4m2 9 5-1" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="floating-tool floating-tool--wrench">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M39 10a17 17 0 0 0-19 22L9 43a7 7 0 0 0 10 10l11-11a17 17 0 0 0 22-19l-10 10-9-2-2-9 10-10-2-2Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="16" cy="47" r="2.5" fill="currentColor"/>
+          </svg>
+        </span>
       </div>
-    </div>
-
-    <h2>Kelola bengkel dengan <em>lebih cepat</em> & <em>lebih cerdas</em></h2>
-    <p>
-      Portal terpusat untuk manajemen servis kendaraan, data mekanik,
-      peta lokasi bengkel, dan laporan real-time berbasis GIS.
-    </p>
-
-    <div class="stats">
-      <div class="stat">
-        <div class="sk">Servis Status</div>
-        <div class="sv"><i class="fas fa-bolt" style="color:#ffe0bf"></i> Real-time</div>
-      </div>
-      <div class="stat">
-        <div class="sk">Akses</div>
-        <div class="sv"><i class="fas fa-user-shield" style="color:#ffe0bf"></i> Multi-level</div>
-      </div>
-      <div class="stat">
-        <div class="sk">Peta GIS</div>
-        <div class="sv"><i class="fas fa-map-marked-alt" style="color:#ffe0bf"></i> Interaktif</div>
-      </div>
-      <div class="stat">
-        <div class="sk">Laporan</div>
-        <div class="sv"><i class="fas fa-chart-bar" style="color:#ffe0bf"></i> Otomatis</div>
-      </div>
-    </div>
-
-    <div class="chips">
-      <div class="chip"><i class="fas fa-wrench"></i> Manajemen servis</div>
-      <div class="chip"><i class="fas fa-car"></i> Data kendaraan</div>
-      <div class="chip"><i class="fas fa-user-cog"></i> Mekanik</div>
-      <div class="chip"><i class="fas fa-map-pin"></i> Lokasi bengkel</div>
-      <div class="chip"><i class="fas fa-history"></i> Riwayat servis</div>
-      <div class="chip"><i class="fas fa-lock"></i> Session aman</div>
-    </div>
-  </section>
-
-  <!-- RIGHT: LOGIN -->
-  <section class="right" id="loginCard">
-    <div class="topbar">
-      <div>
-        <h3><i class="fas fa-sign-in-alt" style="color:var(--orange);margin-right:8px"></i>Masuk</h3>
-        <p>Login ke portal GIS Bengkel Anda</p>
-      </div>
-      <div class="status-pill">
-        <span class="dot"></span> Sistem aktif
-      </div>
-    </div>
-
-    <!-- PHP flashdata placeholder -->
-    <?php
-      $pesan  = session()->getFlashdata('pesan');
-      $error  = session()->getFlashdata('error');
-      $errors = session()->getFlashdata('errors');
-    ?>
-
-    <form action="<?= base_url('auth/cek_login_user') ?>" method="post" onsubmit="handleSubmit(event)">
-      <?= csrf_field() ?>
-
-      <!-- EMAIL -->
-      <div class="field">
-        <label><i class="fas fa-envelope"></i> Email</label>
-        <div class="inp-wrap">
-          <input id="email" type="email" name="email"
-                 placeholder="contoh: admin@bengkel.com"
-                 autocomplete="username" required>
-          <div class="inp-btn"><i class="fas fa-at"></i></div>
-        </div>
-      </div>
-
-      <!-- PASSWORD -->
-      <div class="field">
-        <label><i class="fas fa-lock"></i> Password</label>
-        <div class="inp-wrap">
-          <input id="password" type="password" name="password"
-                 placeholder="••••••••"
-                 autocomplete="current-password" required
-                 oninput="updateStrength(this.value)">
-          <div class="inp-btn" onclick="togglePw()" id="eyeBtn" title="Tampilkan/Sembunyikan">
-            <i class="fas fa-eye" id="eyeIco"></i>
+      <div class="gis-content">
+        <div class="institution">
+          <span class="institution-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M4 8.5 12 5l8 3.5L28 5v18.5L20 27l-8-3.5L4 27V8.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M12 5v18.5M20 8.5V27M7.5 13l2.5-1 2 1 2.5-1.3M20 14l2.5-1 2 .8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="19.5" cy="15" r="2.2" fill="#69c7f1"/>
+            </svg>
+          </span>
+          <div>
+            <div class="institution-name">GIS Bengkel</div>
+            <div class="institution-caption">Sistem Informasi Geografis Bumiayu</div>
           </div>
         </div>
-        <div class="strength-row">
-          <span id="strLabel" style="min-width:74px"><i class="fas fa-signal"></i> Strength</span>
-          <div class="strength-bar"><div class="strength-fill" id="strBar"></div></div>
+
+        <div class="intro">
+          <div class="eyebrow">Geographic information system</div>
+          <h1 id="gis-title">Sistem Informasi Geografis</h1>
+          <p>Platform pemetaan bengkel yang membantu Anda memahami sebaran lokasi dan mengambil keputusan dengan lebih baik.</p>
+          <ul class="feature-list" aria-label="Fitur utama">
+            <li><span class="feature-icon"><i class="fas fa-map-marked-alt" aria-hidden="true"></i></span>Peta Interaktif</li>
+            <li><span class="feature-icon"><i class="fas fa-layer-group" aria-hidden="true"></i></span>Analisis Spasial</li>
+            <li><span class="feature-icon"><i class="fas fa-satellite-dish" aria-hidden="true"></i></span>Data Real-time</li>
+          </ul>
         </div>
       </div>
 
-      <!-- REMEMBER & FORGOT -->
-      <div class="rowline">
-        <label class="remember">
-          <input type="checkbox" id="rememberMe">
-          Ingat email saya
-        </label>
-        <a class="forgot" href="<?= base_url('auth/forgot') ?>">Lupa password?</a>
+      <div class="map-visual" aria-hidden="true">
+        <svg viewBox="0 0 560 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="liquidFill" x1="160" y1="70" x2="415" y2="430" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#F5D2FF" stop-opacity=".9"/>
+              <stop offset=".22" stop-color="#B778EE"/>
+              <stop offset=".48" stop-color="#543678"/>
+              <stop offset=".72" stop-color="#211A3E"/>
+              <stop offset="1" stop-color="#A34CBA"/>
+            </linearGradient>
+            <radialGradient id="liquidGlow" cx="0" cy="0" r="1" gradientTransform="matrix(78 186 -175 73 214 133)" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#F8DFFF" stop-opacity=".9"/>
+              <stop offset="1" stop-color="#BC66ED" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="routeGlow" x1="143" y1="365" x2="446" y2="144" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#9C87FF"/>
+              <stop offset="1" stop-color="#F7B8FF"/>
+            </linearGradient>
+            <filter id="liquidBlur" x="55" y="28" width="450" height="464" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+              <feGaussianBlur stdDeviation="22"/>
+            </filter>
+            <clipPath id="liquidClip">
+              <path d="M288 66c27 5 34 26 54 42 21 17 49 19 61 44 11 23-3 45 4 70 7 26 35 44 28 72-6 25-35 37-47 59-13 24-13 53-35 68-24 16-48-2-72 3-25 5-46 31-72 23-24-7-30-38-48-57-18-18-46-28-54-54-8-25 13-47 13-73 1-27-18-53-7-78 11-24 42-29 63-45 22-17 34-44 61-51 17-4 33 2 51-4Z"/>
+            </clipPath>
+          </defs>
+          <ellipse cx="280" cy="267" rx="165" ry="185" fill="#B34DE9" fill-opacity=".33" filter="url(#liquidBlur)"/>
+          <g class="liquid-core">
+            <path d="M288 66c27 5 34 26 54 42 21 17 49 19 61 44 11 23-3 45 4 70 7 26 35 44 28 72-6 25-35 37-47 59-13 24-13 53-35 68-24 16-48-2-72 3-25 5-46 31-72 23-24-7-30-38-48-57-18-18-46-28-54-54-8-25 13-47 13-73 1-27-18-53-7-78 11-24 42-29 63-45 22-17 34-44 61-51 17-4 33 2 51-4Z" fill="url(#liquidFill)" stroke="#F3D9FF" stroke-opacity=".86" stroke-width="2"/>
+            <g clip-path="url(#liquidClip)">
+              <path d="M178 100c43 47 18 87 63 116 29 18 68 7 81 39 15 36-12 80 12 123 11 20 29 33 53 45l-79 36-142-69-49-155 61-135Z" fill="#140F29" fill-opacity=".64"/>
+              <path d="M196 72c-29 40-25 73-5 104 16 25 14 52-6 76-20 25-17 53 4 74 20 20 26 44 18 76" stroke="#FFF0FF" stroke-opacity=".77" stroke-width="4" stroke-linecap="round"/>
+              <path d="M272 59c-22 35-16 66 12 92 28 26 34 50 13 77-22 28-18 56 6 81 22 23 24 54 6 95" stroke="#EFC4FF" stroke-opacity=".68" stroke-width="3" stroke-linecap="round"/>
+              <path d="M350 84c-31 24-39 49-24 76 14 25 13 48-5 68-23 24-24 54-4 80 17 23 20 48 8 77" stroke="#F8D7FF" stroke-opacity=".58" stroke-width="3" stroke-linecap="round"/>
+              <path d="M145 208c32 19 55 20 75 3 23-20 45-20 67 1 23 22 46 23 68 2 21-20 44-22 69-8M125 307c29-17 52-16 70 4 21 23 44 26 68 8 26-19 51-17 75 6 17 16 38 19 66 8" stroke="#C8A9F4" stroke-opacity=".45" stroke-width="2"/>
+              <ellipse class="liquid-shimmer" cx="224" cy="153" rx="31" ry="78" fill="url(#liquidGlow)" transform="rotate(23 224 153)"/>
+              <path d="M317 100c29 3 51 22 56 47 4 21-6 39-25 53 4-27-2-47-19-60-15-12-19-25-12-40Z" fill="#FFC6FF" fill-opacity=".63"/>
+            </g>
+            <path d="M288 66c27 5 34 26 54 42 21 17 49 19 61 44 11 23-3 45 4 70 7 26 35 44 28 72-6 25-35 37-47 59-13 24-13 53-35 68-24 16-48-2-72 3-25 5-46 31-72 23-24-7-30-38-48-57-18-18-46-28-54-54-8-25 13-47 13-73 1-27-18-53-7-78 11-24 42-29 63-45 22-17 34-44 61-51 17-4 33 2 51-4Z" stroke="#FFF0FF" stroke-opacity=".3" stroke-width="1.5"/>
+          </g>
+          <ellipse cx="285" cy="260" rx="208" ry="201" stroke="#CAAAFF" stroke-opacity=".17" stroke-dasharray="2 9"/>
+          <path class="map-route" d="M108 344c44-97 91-130 161-119 77 12 102-68 179-76" stroke="url(#routeGlow)" stroke-width="2" stroke-dasharray="5 9"/>
+          <circle class="map-point" cx="108" cy="344" r="7" fill="#E6C9FF" stroke="#fff" stroke-width="2"/>
+          <circle class="map-point" cx="448" cy="149" r="7" fill="#E6C9FF" stroke="#fff" stroke-width="2" style="animation-delay: 1.4s"/>
+          <g transform="translate(338 299)">
+            <circle r="20" fill="#B76BEB" fill-opacity=".2"/>
+            <circle r="10" fill="#E8C5FF"/>
+            <circle r="4" fill="#37214F"/>
+          </g>
+          <g transform="translate(67 364)">
+            <rect width="145" height="54" rx="9" fill="#100D20" fill-opacity=".9" stroke="#C9ACF7" stroke-opacity=".25"/>
+            <circle cx="24" cy="27" r="12" fill="#BA83F3" fill-opacity=".22"/>
+            <path d="M24 19v16m-8-8h16" stroke="#E3C8FF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M46 22h79M46 31h53" stroke="#E9DDF8" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(385 81)">
+            <rect width="116" height="48" rx="9" fill="#100D20" fill-opacity=".9" stroke="#C9ACF7" stroke-opacity=".25"/>
+            <circle cx="21" cy="24" r="5" fill="#8BE5C1"/>
+            <path d="M36 20h62M36 28h41" stroke="#E9DDF8" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </svg>
       </div>
+      <div class="panel-footer">GIS Bengkel Bumiayu &copy; <?= date('Y') ?></div>
+    </section>
 
-      <!-- SUBMIT -->
-      <button type="submit" class="btn-primary" id="btnLogin">
-        <i class="fas fa-key"></i> MASUK SEKARANG
-      </button>
-    </form>
+    <section class="form-panel" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="card-brand">
+          <span class="card-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M4 8.5 12 5l8 3.5L28 5v18.5L20 27l-8-3.5L4 27V8.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M12 5v18.5M20 8.5V27" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="19.5" cy="15" r="2.2" fill="currentColor"/>
+            </svg>
+          </span>
+          <div>
+            <div class="card-brand-name">GIS Bengkel</div>
+            <div class="card-brand-sub">Sistem Informasi Geografis</div>
+          </div>
+        </div>
 
-    <a href="<?= base_url('home') ?>" class="btn-sec" style="display: flex; align-items: center; justify-content: center; height: 52px; text-decoration: none; margin-bottom: 12px; font-weight: 800;">
-      <i class="fas fa-arrow-left"></i> BATAL / KEMBALI
-    </a>
+        <div class="login-heading">
+          <h2 id="login-title">Masuk ke Dashboard</h2>
+          <p>Gunakan akun Anda untuk melanjutkan.</p>
+        </div>
 
-    <div class="divider">atau</div>
-    <button class="btn-sec" onclick="contactAdmin()">
-      <i class="fas fa-headset"></i> Hubungi Administrator
-    </button>
+        <?php if ($loginError || $validationErrors): ?>
+          <div class="alert alert-danger" role="alert">
+            <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+            <?= esc($loginError ?: $validationErrors) ?>
+          </div>
+        <?php endif; ?>
 
-    <div class="footer-note">
-      <i class="fas fa-shield-alt"></i> Koneksi aman &bull; GIS Bengkel &copy; 2025
-    </div>
+        <form action="<?= base_url('auth/cek_login_user') ?>" method="post" id="loginForm">
+          <?= csrf_field() ?>
+          <div class="form-group">
+            <label for="email">Username / Email</label>
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <span class="input-group-text"><i class="fas fa-user" aria-hidden="true"></i></span>
+              </div>
+              <input class="form-control" id="email" type="text" name="email"
+                     placeholder="Masukkan email Anda"
+                     autocomplete="username" required>
+            </div>
+          </div>
 
-    <!-- hidden server messages -->
-    <div id="serverMsg"
-         data-pesan="<?= esc($pesan ?? '') ?>"
-         data-error="<?= esc($error ?? '') ?>"
-         data-errors="<?= esc(is_array($errors) ? implode(' | ', $errors) : ($errors ?? '')) ?>">
-    </div>
-  </section>
-</div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <span class="input-group-text"><i class="fas fa-lock" aria-hidden="true"></i></span>
+              </div>
+              <input class="form-control" id="password" type="password" name="password"
+                     placeholder="Masukkan password" autocomplete="current-password" required>
+              <div class="input-group-append">
+                <button class="password-toggle" type="button" id="togglePassword"
+                        aria-label="Tampilkan password" aria-pressed="false">
+                  <i class="fas fa-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
 
-<!-- ====================================================
-     JAVASCRIPT — ALL INLINE
-===================================================== -->
-<script>
-// ─── 1. BACKGROUND CANVAS (dark industrial + grid) ─────────────────────────
-(function() {
-  const c  = document.getElementById('bgCanvas');
-  const cx = c.getContext('2d');
-  let W, H;
+          <div class="form-options">
+            <label class="remember-option" for="rememberMe">
+              <input type="checkbox" id="rememberMe">
+              Ingat email saya
+            </label>
+          </div>
 
-  function resize() {
-    W = c.width  = window.innerWidth;
-    H = c.height = window.innerHeight;
-  }
-  resize();
-  window.addEventListener('resize', resize);
+          <button class="login-button" type="submit" id="loginButton">
+            <i class="fas fa-circle-notch fa-spin spinner" aria-hidden="true"></i>
+            <span class="login-label">LOGIN</span>
+            <span class="loading-label" hidden>Memproses...</span>
+          </button>
+        </form>
 
-  // grid lines
-  function drawGrid(t) {
-    cx.clearRect(0, 0, W, H);
+        <div class="forgot-row">
+          <a class="forgot-link" href="<?= base_url('auth/forgot') ?>">Lupa Password?</a>
+        </div>
+        <p class="secure-note"><i class="fas fa-shield-alt" aria-hidden="true"></i>Koneksi aman dan terlindungi</p>
+      </div>
+    </section>
+  </main>
 
-    // base gradient
-    const grad = cx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0,   '#0f0a00');
-    grad.addColorStop(0.4, '#1a0e00');
-    grad.addColorStop(1,   '#0a0500');
-    cx.fillStyle = grad;
-    cx.fillRect(0, 0, W, H);
+  <script>
+    (function () {
+      const form = document.getElementById('loginForm');
+      const button = document.getElementById('loginButton');
+      const password = document.getElementById('password');
+      const toggle = document.getElementById('togglePassword');
+      const email = document.getElementById('email');
+      const remember = document.getElementById('rememberMe');
 
-    // orange glow top-right
-    const g2 = cx.createRadialGradient(W*.85, H*.10, 0, W*.85, H*.10, W*.55);
-    g2.addColorStop(0,   'rgba(255,107,0,.18)');
-    g2.addColorStop(0.5, 'rgba(200,60,0,.06)');
-    g2.addColorStop(1,   'transparent');
-    cx.fillStyle = g2;
-    cx.fillRect(0, 0, W, H);
-
-    // bottom-left glow
-    const g3 = cx.createRadialGradient(W*.10, H*.90, 0, W*.10, H*.90, W*.45);
-    g3.addColorStop(0,   'rgba(180,50,0,.14)');
-    g3.addColorStop(1,   'transparent');
-    cx.fillStyle = g3;
-    cx.fillRect(0, 0, W, H);
-
-    // animated grid
-    const spacing = 60;
-    const offsetX = (t * 8) % spacing;
-    const offsetY = (t * 4) % spacing;
-    cx.strokeStyle = 'rgba(255,107,0,.06)';
-    cx.lineWidth = 0.8;
-    cx.beginPath();
-    for (let x = -spacing + offsetX; x < W + spacing; x += spacing) {
-      cx.moveTo(x, 0); cx.lineTo(x, H);
-    }
-    for (let y = -spacing + offsetY; y < H + spacing; y += spacing) {
-      cx.moveTo(0, y); cx.lineTo(W, y);
-    }
-    cx.stroke();
-  }
-
-  let t = 0;
-  function loop() { t += 0.016; drawGrid(t); requestAnimationFrame(loop); }
-  loop();
-})();
-
-
-// ─── 2. SPARKS / WELDING PARTICLES ─────────────────────────────────────────
-(function() {
-  const c  = document.getElementById('sparksCanvas');
-  const cx = c.getContext('2d');
-  let W, H;
-
-  function resize() {
-    W = c.width  = window.innerWidth;
-    H = c.height = window.innerHeight;
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  const sparks = [];
-  const COLORS = ['#ff6b00','#ff9900','#ffcc00','#fff0a0','#ff4400'];
-
-  function spawnSpark() {
-    const x = Math.random() * W;
-    const y = Math.random() * H;
-    sparks.push({
-      x, y,
-      vx: (Math.random() - .5) * 4,
-      vy: -(Math.random() * 3 + 1),
-      life: 1,
-      decay: Math.random() * .02 + .01,
-      size: Math.random() * 2.5 + .5,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      trail: []
-    });
-  }
-
-  function tick() {
-    cx.clearRect(0, 0, W, H);
-
-    if (Math.random() < .18) spawnSpark();
-
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i];
-      s.trail.push({ x: s.x, y: s.y });
-      if (s.trail.length > 8) s.trail.shift();
-
-      s.x  += s.vx;
-      s.y  += s.vy;
-      s.vy += .07; // gravity
-      s.vx *= .98;
-      s.life -= s.decay;
-
-      if (s.life <= 0) { sparks.splice(i, 1); continue; }
-
-      // draw trail
-      if (s.trail.length > 1) {
-        cx.beginPath();
-        cx.moveTo(s.trail[0].x, s.trail[0].y);
-        for (let j = 1; j < s.trail.length; j++) {
-          cx.lineTo(s.trail[j].x, s.trail[j].y);
+      try {
+        const rememberedEmail = localStorage.getItem('bengkel_email');
+        if (rememberedEmail) {
+          email.value = rememberedEmail;
+          remember.checked = true;
         }
-        cx.strokeStyle = s.color.replace(')', `,${s.life * .35})`).replace('rgb', 'rgba').replace('##','#');
-        // simpler approach:
-        cx.globalAlpha = s.life * .25;
-        cx.strokeStyle = s.color;
-        cx.lineWidth = s.size * .5;
-        cx.stroke();
+      } catch (error) {
+        console.warn('Preferensi username tidak dapat dimuat.', error);
       }
 
-      // draw core
-      cx.globalAlpha = s.life * .90;
-      cx.fillStyle = s.color;
-      cx.beginPath();
-      cx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
-      cx.fill();
+      toggle.addEventListener('click', function () {
+        const showingPassword = password.type === 'password';
+        password.type = showingPassword ? 'text' : 'password';
+        toggle.setAttribute('aria-label', showingPassword ? 'Sembunyikan password' : 'Tampilkan password');
+        toggle.setAttribute('aria-pressed', String(showingPassword));
+        toggle.innerHTML = '<i class="fas ' + (showingPassword ? 'fa-eye-slash' : 'fa-eye') + '" aria-hidden="true"></i>';
+      });
 
-      cx.globalAlpha = 1;
-    }
-
-    requestAnimationFrame(tick);
-  }
-  tick();
-})();
-
-
-// ─── 3. FLOATING GEARS ──────────────────────────────────────────────────────
-(function() {
-  const container = document.getElementById('floaters');
-  const ICONS = ['fa-cog','fa-wrench','fa-tools','fa-car','fa-gas-pump','fa-oil-can'];
-  const COLORS = ['#ff6b00','#ff9900','#ffcc00','#e84800'];
-
-  for (let i = 0; i < 14; i++) {
-    const el = document.createElement('div');
-    el.className = 'floater';
-    const ico = document.createElement('i');
-    ico.className = `fas ${ICONS[Math.floor(Math.random() * ICONS.length)]}`;
-    const size = Math.random() * 22 + 12;
-    ico.style.cssText = `font-size:${size}px;color:${COLORS[Math.floor(Math.random()*COLORS.length)]};opacity:.55`;
-    el.appendChild(ico);
-
-    const left = Math.random() * 95;
-    const dur  = Math.random() * 18 + 14;
-    const delay= Math.random() * -20;
-    el.style.cssText = `left:${left}%;animation-duration:${dur}s;animation-delay:${delay}s`;
-    container.appendChild(el);
-  }
-})();
-
-
-// ─── 4. PASSWORD TOGGLE ──────────────────────────────────────────────────────
-function togglePw() {
-  const inp = document.getElementById('password');
-  const ico = document.getElementById('eyeIco');
-  if (inp.type === 'password') {
-    inp.type = 'text';
-    ico.className = 'fas fa-eye-slash';
-  } else {
-    inp.type = 'password';
-    ico.className = 'fas fa-eye';
-  }
-}
-
-
-// ─── 5. PASSWORD STRENGTH ────────────────────────────────────────────────────
-function updateStrength(v) {
-  let score = 0;
-  if (v.length >= 6)  score++;
-  if (v.length >= 10) score++;
-  if (/[A-Z]/.test(v)) score++;
-  if (/[0-9]/.test(v)) score++;
-  if (/[^a-zA-Z0-9]/.test(v)) score++;
-
-  const bar   = document.getElementById('strBar');
-  const label = document.getElementById('strLabel');
-  const pct   = Math.min((score / 5) * 100, 100);
-  bar.style.width = pct + '%';
-
-  if (score <= 1)      { bar.style.background = '#ef4444'; label.innerHTML = '<i class="fas fa-signal"></i> Lemah'; }
-  else if (score <= 3) { bar.style.background = '#f59e0b'; label.innerHTML = '<i class="fas fa-signal"></i> Sedang'; }
-  else                 { bar.style.background = '#22c55e'; label.innerHTML = '<i class="fas fa-signal"></i> Kuat'; }
-}
-
-
-// ─── 6. REMEMBER EMAIL ───────────────────────────────────────────────────────
-(function() {
-  const saved = localStorage.getItem('bengkel_email');
-  if (saved) {
-    document.getElementById('email').value = saved;
-    document.getElementById('rememberMe').checked = true;
-  }
-})();
-
-
-// ─── 7. TOAST ────────────────────────────────────────────────────────────────
-function showToast(type, title, msg) {
-  const box = document.getElementById('toasts');
-  const el  = document.createElement('div');
-  el.className = `toast t-${type}`;
-  const icons = { ok:'fa-check-circle', err:'fa-exclamation-triangle', info:'fa-info-circle' };
-  el.innerHTML = `
-    <div class="t-ic"><i class="fas ${icons[type] || 'fa-info-circle'}"></i></div>
-    <div>
-      <div class="t-ttl">${title}</div>
-      <div class="t-msg">${msg}</div>
-    </div>`;
-  box.appendChild(el);
-  setTimeout(() => el.remove(), 5000);
-}
-
-
-// ─── 8. FORM SUBMIT ──────────────────────────────────────────────────────────
-function handleSubmit(e) {
-  const email = document.getElementById('email').value.trim();
-  const pass  = document.getElementById('password').value;
-  const rem   = document.getElementById('rememberMe').checked;
-
-  if (!email || !pass) {
-    e.preventDefault();
-    document.getElementById('loginCard').classList.add('shake');
-    setTimeout(() => document.getElementById('loginCard').classList.remove('shake'), 500);
-    showToast('err', 'Field kosong', 'Mohon isi email dan password Anda.');
-    return;
-  }
-
-  if (rem) localStorage.setItem('bengkel_email', email);
-  else     localStorage.removeItem('bengkel_email');
-
-  document.getElementById('loading').classList.add('show');
-}
-
-function showLoading() {
-  document.getElementById('loading').classList.add('show');
-}
-
-function contactAdmin() {
-  showToast('info', 'Hubungi Administrator', 'Silakan hubungi admin sistem bengkel Anda untuk akses atau reset akun.');
-}
-
-
-// ─── 9. SERVER FLASH MESSAGES (CI4) ─────────────────────────────────────────
-(function() {
-  const el     = document.getElementById('serverMsg');
-  if (!el) return;
-  const pesan  = el.dataset.pesan;
-  const error  = el.dataset.error;
-  const errors = el.dataset.errors;
-
-  if (pesan)  showToast('ok',   'Sukses', pesan);
-  if (error)  { showToast('err', 'Login Gagal', error); document.getElementById('loginCard').classList.add('shake'); setTimeout(() => document.getElementById('loginCard').classList.remove('shake'), 500); }
-  if (errors) showToast('err', 'Validasi', errors);
-})();
-</script>
-
+      form.addEventListener('submit', function () {
+        try {
+          if (remember.checked) localStorage.setItem('bengkel_email', email.value.trim());
+          else localStorage.removeItem('bengkel_email');
+        } catch (error) {
+          console.warn('Preferensi username tidak dapat disimpan.', error);
+        }
+        button.disabled = true;
+        button.classList.add('is-loading');
+        button.setAttribute('aria-busy', 'true');
+        button.querySelector('.loading-label').hidden = false;
+      });
+    }());
+  </script>
 </body>
 </html>

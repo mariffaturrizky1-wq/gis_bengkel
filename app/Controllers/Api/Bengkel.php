@@ -35,6 +35,7 @@ class Bengkel extends ResourceController
     // GET /api/bengkel/(:num) - Detail bengkel
     public function show($id = null)
     {
+        $id = (int) $id;
         $db = \Config\Database::connect();
         $bengkel = $db->query("
             SELECT b.*, 
@@ -48,8 +49,8 @@ class Bengkel extends ResourceController
             LEFT JOIN gis_bengkel.tbl_kabupaten k ON b.id_kabupaten::integer = k.id_kabupaten::integer
             LEFT JOIN gis_bengkel.tbl_kecamatan kc ON b.id_kecamatan::integer = kc.id_kecamatan::integer
             LEFT JOIN gis_bengkel.tbl_wilayah w ON b.id_wilayah::integer = w.id_wilayah::integer
-            WHERE b.id_bengkel = $id
-        ")->getRowArray();
+            WHERE b.id_bengkel = ?
+        ", [$id])->getRowArray();
 
         if (!$bengkel) {
             return $this->failNotFound('Bengkel tidak ditemukan');
@@ -95,9 +96,13 @@ class Bengkel extends ResourceController
         $lng = $this->request->getGet('lng');
         $radius = $this->request->getGet('radius') ?? 5000;
 
-        if (!$lat || !$lng) {
+        if ($lat === null || $lng === null || ! is_numeric($lat) || ! is_numeric($lng)) {
             return $this->fail('Parameter lat dan lng wajib diisi');
         }
+
+        $latF    = (float) $lat;
+        $lngF    = (float) $lng;
+        $radiusF = max(100.0, min(100000.0, (float) $radius));
 
         $db = \Config\Database::connect();
         $bengkel = $db->query("
@@ -105,18 +110,18 @@ class Bengkel extends ResourceController
                    jam_buka, jam_tutup,
                    ST_Distance(
                        geom::geography, 
-                       ST_SetSRID(ST_MakePoint($lng, $lat), 4326)::geography
+                       ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography
                    ) AS jarak_meter
             FROM gis_bengkel.tbl_bengkel
             WHERE geom IS NOT NULL
             AND ST_DWithin(
                 geom::geography,
-                ST_SetSRID(ST_MakePoint($lng, $lat), 4326)::geography,
-                $radius
+                ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography,
+                ?
             )
             ORDER BY jarak_meter ASC
             LIMIT 10
-        ")->getResultArray();
+        ", [$lngF, $latF, $lngF, $latF, $radiusF])->getResultArray();
 
         return $this->respond([
             'status' => 200,

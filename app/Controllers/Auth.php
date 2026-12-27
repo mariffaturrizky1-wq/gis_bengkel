@@ -18,6 +18,10 @@ class Auth extends BaseController
     }
     public function login()
     {
+        if (session()->get('login') == 1) {
+            return redirect()->to(base_url('Admin'));
+        }
+
         $data = [
             'judul' => 'Login',
         ];
@@ -44,15 +48,18 @@ class Auth extends BaseController
                 ],
             ])
         ) {
-            $email = $this->request->getPost('email');
-            $password = sha1($this->request->getPost('password'));
-            $CekLogin = $this->ModelAuth->Login($email, $password);
+            $email = trim((string) $this->request->getPost('email'));
+            $rawPassword = (string) $this->request->getPost('password');
+            $CekLogin = $this->ModelAuth->Login($email, $rawPassword);
             if ($CekLogin) {
                 # jika berhasil Login
-                session()->set('nama_user',$CekLogin['nama_user']);
-                session()->set('foto',$CekLogin['foto']);
+                session()->regenerate();
+                session()->set('id_user', $CekLogin['id_user'] ?? null);
+                session()->set('nama_user', $CekLogin['nama_user']);
+                session()->set('email', $CekLogin['email'] ?? '');
+                session()->set('foto', ! empty($CekLogin['foto']) ? $CekLogin['foto'] : 'bengkel.jpg');
                 session()->set('login', 1);
-                return redirect()->to(base_url('admin'));
+                return redirect()->to(base_url('Admin'));
             } else {
                 # Jika gagal Login
                 session()->setFlashdata('pesan', 'Email Atau Password Salah');
