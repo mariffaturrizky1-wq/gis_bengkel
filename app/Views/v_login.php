@@ -358,6 +358,31 @@
     .secure-note { margin: 27px 0 0; color: #766b86; font-size: 11px; text-align: center; }
     .secure-note i { margin-right: 5px; color: #a092b5; }
 
+    /* Tombol kembali ke tampilan publik */
+    .public-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      margin-top: 20px;
+      border: 1px solid rgba(196, 177, 223, .28);
+      border-radius: 6px;
+      color: #eee7ff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .18s ease, border-color .18s ease;
+    }
+    .public-button:hover {
+      border-color: var(--blue);
+      background: rgba(181, 154, 255, .12);
+    }
+    .public-button:focus-visible {
+      outline: 3px solid rgba(181, 154, 255, .35);
+      outline-offset: 2px;
+    }
+
     @media (max-width: 900px) {
       .login-layout { grid-template-columns: 55% 45%; }
       .map-visual { left: 40%; width: 64%; opacity: .8; }
@@ -582,6 +607,12 @@
         <div class="forgot-row">
           <a class="forgot-link" href="<?= base_url('auth/forgot') ?>">Lupa Password?</a>
         </div>
+
+        <a class="public-button" href="<?= base_url('/') ?>">
+          <i class="fas fa-arrow-left" aria-hidden="true"></i>
+          Kembali ke tampilan publik
+        </a>
+
         <p class="secure-note"><i class="fas fa-shield-alt" aria-hidden="true"></i>Koneksi aman dan terlindungi</p>
       </div>
     </section>
